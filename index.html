@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Neon Click Challenge</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Arial', sans-serif;
+      background: radial-gradient(circle at top, #0d0d0d, #000000);
+      color: #fff;
+      text-align: center;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      overflow: hidden;
+    }
+
+    /* Fireworks canvas */
+    #fireworksCanvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 9998;
+    }
+
+    /* LEVEL UP text */
+    #levelUpText {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0.5);
+      font-size: 4rem;
+      font-weight: bold;
+      color: #0ff;
+      text-shadow: 0 0 15px #0ff, 0 0 30px #f0f, 0 0 50px #0ff;
+      opacity: 0;
+      z-index: 9999;
+      pointer-events: none;
+      animation: none;
+    }
+    @keyframes levelUpAnim {
+      0%   { transform: translate(-50%, -50%) scale(0.5); opacity: 0; }
+      30%  { transform: translate(-50%, -50%) scale(1.2); opacity: 1; }
+      70%  { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+      100% { transform: translate(-50%, -50%) scale(1.5); opacity: 0; }
+    }
+
+    /* Logo */
+    .logo {
+      width: 140px;
+      height: auto;
+      margin-bottom: 15px;
+      filter: drop-shadow(0 0 15px #0ff) drop-shadow(0 0 30px #f0f);
+      animation: spin 8s linear infinite, glow 2s ease-in-out infinite alternate;
+    }
+    @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    @keyframes glow {
+      from { filter: drop-shadow(0 0 10px #0ff) drop-shadow(0 0 20px #f0f); }
+      to   { filter: drop-shadow(0 0 25px #0ff) drop-shadow(0 0 50px #f0f); }
+    }
+
+    h1 {
+      font-size: 2.5rem;
+      margin-bottom: 20px;
+      text-shadow: 0 0 15px #0ff, 0 0 30px #f0f;
+      animation: neon 2s infinite alternate;
+    }
+    @keyframes neon {
+      from { text-shadow: 0 0 10px #0ff, 0 0 20px #f0f; }
+      to   { text-shadow: 0 0 20px #0ff, 0 0 40px #f0f; }
+    }
+
+    .game-box {
+      background: rgba(20, 20, 20, 0.9);
+      border: 2px solid #0ff;
+      border-radius: 20px;
+      padding: 30px;
+      width: 480px;
+      box-shadow: 0 0 25px #0ff, 0 0 50px #f0f;
+      position: relative;
+      z-index: 2;
+    }
+
+    .stats {
+      margin-bottom: 15px;
+      font-size: 1.2rem;
+      text-shadow: 0 0 10px #0ff, 0 0 20px #f0f;
+    }
+
+    /* Level highlight */
+    #level {
+      font-size: 2rem;
+      font-weight: bold;
+      animation: pulse 1.5s infinite alternate;
+    }
+    @keyframes pulse {
+      from { transform: scale(1); }
+      to   { transform: scale(1.2); }
+    }
+
+    .flash {
+      animation: flashAnim 0.5s ease-out;
+    }
+    @keyframes flashAnim {
+      0%   { text-shadow: 0 0 30px #fff, 0 0 60px #ff0; }
+      100% { text-shadow: inherit; }
+    }
+
+    button {
+      background: linear-gradient(90deg, #0ff, #f0f);
+      border: none;
+      border-radius: 15px;
+      padding: 15px 30px;
+      font-size: 1.2rem;
+      cursor: pointer;
+      color: #fff;
+      font-weight: bold;
+      margin-top: 20px;
+      box-shadow: 0 0 15px #0ff, 0 0 30px #f0f;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+    button:hover {
+      transform: scale(1.1);
+      box-shadow: 0 0 25px #0ff, 0 0 50px #f0f;
+    }
+
+    .click-btn {
+      margin-top: 20px;
+      font-size: 1.5rem;
+      padding: 20px 40px;
+      border-radius: 20px;
+      background: linear-gradient(90deg, lime, cyan);
+      color: black;
+      font-weight: bold;
+      box-shadow: 0 0 20px lime, 0 0 40px cyan;
+    }
+
+    .hidden { display: none; }
+    .result {
+      font-size: 1.3rem;
+      margin-top: 20px;
+      text-shadow: 0 0 15px #ff0, 0 0 30px #f0f;
+    }
+
+    /* Leaderboard */
+    .leaderboard {
+      margin-top: 20px;
+      font-size: 0.95rem;
+    }
+    .leaderboard h3 {
+      text-align: center;
+      text-shadow: 0 0 10px cyan;
+      margin-bottom: 10px;
+    }
+    .leaderboard table {
+      width: 100%;
+      border-collapse: collapse;
+      box-shadow: 0 0 15px #0ff;
+    }
+    .leaderboard th, .leaderboard td {
+      border: 1px solid #0ff;
+      padding: 6px;
+      text-align: center;
+    }
+    .leaderboard th {
+      background: rgba(0,255,255,0.2);
+    }
+    .leaderboard tr:nth-child(odd) {
+      background: rgba(255,255,255,0.05);
+    }
+    .leaderboard tr:nth-child(even) {
+      background: rgba(0,255,255,0.05);
+    }
+    .leaderboard tr.top1 { background: gold !important; color: black; font-weight: bold; }
+    .leaderboard tr.top2 { background: silver !important; color: black; font-weight: bold; }
+    .leaderboard tr.top3 { background: #cd7f32 !important; color: black; font-weight: bold; }
+  </style>
+</head>
+<body>
+  <!-- Fireworks canvas -->
+  <canvas id="fireworksCanvas"></canvas>
+  <!-- LEVEL UP text -->
+  <div id="levelUpText">LEVEL UP!</div>
+
+  <!-- Logo -->
+  <img src="https://lh3.googleusercontent.com/pw/AP1GczNTo02BTrVA7VAkdYydVAW1SQu9RXFJwuEzanZ-XLn9v0ZQzR-wNb8e-FMfsf_kZmq_Si1ZNDHPy-AKsoywUhZlEUG3NNeT35qrAmFhOMDiQHO32fb44WMXyGxS7uP-7rc3gFTgnFfIp-_gNf-8sEaE=w932-h909-s-no?authuser=0" alt="Game Logo" class="logo">
+
+  <h1>🎮 Rialo Click Challenge 🎮</h1>
+
+  <div class="game-box">
+    <div class="stats">
+      Level: <span id="level">1</span><br>
+      Time: <span id="time">20</span> seconds<br>
+      Clicks: <span id="clicks">0</span>/<span id="target">100</span>
+    </div>
+    <button id="startBtn">Start Game</button>
+    <button id="clickBtn" class="click-btn hidden">Click!</button>
+    <div class="result" id="result"></div>
+    <div class="leaderboard">
+      <h3>🏆 Top 10 Leaderboard</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>Rank</th>
+            <th>Name</th>
+            <th>Score</th>
+            <th>Total Clicks</th>
+            <th>Speed</th>
+          </tr>
+        </thead>
+        <tbody id="leaderboardList"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    let level = 1, clicks = 0, target = 40, timeLeft = 20, timer, playing = false;
+    let totalClicks = 0, totalTimePlayed = 0;
+
+    const levelEl = document.getElementById("level");
+    const timeEl = document.getElementById("time");
+    const clicksEl = document.getElementById("clicks");
+    const targetEl = document.getElementById("target");
+    const startBtn = document.getElementById("startBtn");
+    const clickBtn = document.getElementById("clickBtn");
+    const resultEl = document.getElementById("result");
+    const leaderboardList = document.getElementById("leaderboardList");
+    const levelUpText = document.getElementById("levelUpText");
+
+    function startGame() {
+      level = 1; clicks = 0; target = 40; timeLeft = 20;
+      totalClicks = 0; totalTimePlayed = 0; playing = true;
+      resultEl.innerHTML = "";
+      startBtn.classList.add("hidden");
+      clickBtn.classList.remove("hidden");
+      updateStats(); startTimer();
+    }
+
+    function startTimer() {
+      clearInterval(timer);
+      timeEl.textContent = timeLeft;
+      timer = setInterval(() => {
+        timeLeft--; totalTimePlayed++;
+        timeEl.textContent = timeLeft;
+        if (timeLeft <= 0) checkResult();
+      }, 1000);
+    }
+
+    function updateStats() {
+      levelEl.textContent = level;
+      clicksEl.textContent = clicks;
+      targetEl.textContent = target;
+      timeEl.textContent = timeLeft;
+      updateLevelColor();
+    }
+
+    function handleClick() {
+      if (!playing) return;
+      clicks++; totalClicks++;
+      clicksEl.textContent = clicks;
+      if (clicks >= target) nextLevel();
+    }
+
+    function nextLevel() {
+      clearInterval(timer);
+      level++;
+      if (level > 100) { endGame(true); return; }
+      target += 10; clicks = 0; timeLeft = 20;
+      updateStats(); startTimer();
+      launchFireworks();
+      showLevelUpText();
+      flashLevel();
+    }
+
+    function checkResult() {
+      if (clicks >= target) nextLevel();
+      else endGame(false);
+    }
+
+    function endGame(win) {
+      clearInterval(timer);
+      playing = false;
+      clickBtn.classList.add("hidden");
+      startBtn.classList.remove("hidden");
+
+      let avgSpeed = (totalClicks / totalTimePlayed).toFixed(2);
+      if (win) {
+        resultEl.innerHTML = `🎉 You completed all 100 levels!<br> Total clicks: ${totalClicks}<br>⏱️ Average speed: ${avgSpeed} clicks/s`;
+      } else {
+        resultEl.innerHTML = `❌ Game over at level ${level}.<br> Final score: ${level - 1}<br> Total clicks: ${totalClicks}<br>⏱️ Average speed: ${avgSpeed} clicks/s`;
+      }
+
+      let name = prompt("Enter your name:");
+      if (!name) name = "Player";
+      saveScore(name, level-1, totalClicks, avgSpeed);
+      renderLeaderboard();
+    }
+
+    // Leaderboard
+    function saveScore(name, score, clicks, speed) {
+      let scores = JSON.parse(localStorage.getItem("leaderboard") || "[]");
+      scores.push({ name, score, clicks, speed });
+      scores.sort((a, b) => b.score - a.score);
+      scores = scores.slice(0, 10);
+      localStorage.setItem("leaderboard", JSON.stringify(scores));
+    }
+
+    function renderLeaderboard() {
+      let scores = JSON.parse(localStorage.getItem("leaderboard") || "[]");
+      leaderboardList.innerHTML = scores.map((s, i) => {
+        let rank = i + 1;
+        let medal = "";
+        let rowClass = "";
+        if (rank === 1) { medal = "👑🥇"; rowClass = "top1"; }
+        else if (rank === 2) { medal = "👑🥈"; rowClass = "top2"; }
+        else if (rank === 3) { medal = "👑🥉"; rowClass = "top3"; }
+        return `
+          <tr class="${rowClass}">
+            <td>${medal || rank}</td>
+            <td>${s.name}</td>
+            <td>${s.score}</td>
+            <td>${s.clicks}</td>
+            <td>${s.speed}/s</td>
+          </tr>`;
+      }).join("");
+    }
+
+    // 🎆 Fireworks effect
+    function launchFireworks() {
+      const canvas = document.getElementById("fireworksCanvas");
+      const ctx = canvas.getContext("2d");
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+
+      let particles = [];
+      for (let i = 0; i < 100; i++) {
+        particles.push({
+          x: canvas.width/2,
+          y: canvas.height/2,
+          angle: Math.random() * 2 * Math.PI,
+          speed: Math.random() * 5 + 2,
+          radius: Math.random() * 3 + 2,
+          color: `hsl(${Math.random()*360}, 100%, 50%)`,
+          life: 100
+        });
+      }
+
+      function animate() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        particles.forEach(p => {
+          p.x += Math.cos(p.angle) * p.speed;
+          p.y += Math.sin(p.angle) * p.speed;
+          p.life--;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.radius, 0, Math.PI*2);
+          ctx.fillStyle = p.color;
+          ctx.fill();
+        });
+        particles = particles.filter(p => p.life > 0);
+        if (particles.length > 0) requestAnimationFrame(animate);
+        else ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+      animate();
+    }
+
+    // LEVEL UP! text
+    function showLevelUpText() {
+      levelUpText.style.animation = "none";
+      void levelUpText.offsetWidth; // reset animation
+      levelUpText.style.animation = "levelUpAnim 1.5s ease-out forwards";
+    }
+
+    // Level color change
+    function updateLevelColor() {
+      if (level <= 20) {
+        levelEl.style.color = "#0ff";
+        levelEl.style.textShadow = "0 0 10px #0ff, 0 0 20px #0ff, 0 0 30px #0ff";
+      } else if (level <= 50) {
+        levelEl.style.color = "#ff0";
+        levelEl.style.textShadow = "0 0 10px #ff0, 0 0 20px #ff0, 0 0 30px #ff0";
+      } else {
+        levelEl.style.color = "#f00";
+        levelEl.style.textShadow = "0 0 10px #f00, 0 0 20px #f00, 0 0 30px #f00";
+      }
+    }
+
+    // Flash effect
+    function flashLevel() {
+      levelEl.classList.add("flash");
+      setTimeout(() => levelEl.classList.remove("flash"), 500);
+    }
+
+    startBtn.addEventListener("click", startGame);
+    clickBtn.addEventListener("click", handleClick);
+    renderLeaderboard();
+  </script>
+</body>
+</html>
